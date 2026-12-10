@@ -793,6 +793,10 @@ inline artdaq::Fragment::Fragment(const artdaq::Fragment& f)
 
 inline artdaq::Fragment& artdaq::Fragment::operator=(const artdaq::Fragment& f)
 {
+	if(this == &f)
+	{
+		return *this;
+	}
 	vals_ = f.vals_;
 	upgraded_header_ = nullptr;
 	return *this;

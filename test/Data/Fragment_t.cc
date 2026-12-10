@@ -515,7 +515,7 @@ BOOST_AUTO_TEST_CASE(Bytes)
 	BOOST_REQUIRE_EQUAL(&*f3_factory->dataEndBytes(), dataEndPtr);
 
 	// Check const versions, too
-	const artdaq::Fragment f3_copy(*f3_factory);
+	const artdaq::Fragment& f3_copy(*f3_factory);
 	auto chdrptr = reinterpret_cast<const artdaq::Fragment::byte_t*>(f3_copy.headerBegin());  // NOLINT(runtime/casting,cppcoreguidelines-pro-type-reinterpret-cast)
 	BOOST_REQUIRE_EQUAL(&*f3_copy.headerBeginBytes(), chdrptr);
 	auto* cptr1 = reinterpret_cast<const artdaq::Fragment::byte_t*>(  // NOLINT(runtime/casting,cppcoreguidelines-pro-type-reinterpret-cast)
