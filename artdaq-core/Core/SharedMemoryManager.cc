@@ -1008,19 +1008,24 @@ bool artdaq::SharedMemoryManager::ResetBuffer(int buffer)
 	if (semaphore.id != manager_id_ && semaphore.flags == BufferSemaphoreFlags::Reading && manager_id_ == 0)
 	{
 		// Ron wants to re-check for potential interleave of buffer state updates
+		// A reader claims a buffer (Full-->Reading) before it updates last_touch_time, so a buffer that sat Full
+		// for longer than the timeout looks stale for a moment after it is claimed. The reader re-checks its
+		// ownership right after touching, so the reset below must follow this re-check immediately (no logging
+		// in between) or it can take the buffer from a reader that has already passed that check.
 		size_t delta = TimeUtils::gettimeofday_us() - shmBuf->last_touch_time;
 		if (delta <= shm_ptr_->buffer_timeout_us)
 		{
 			return false;
 		}
-		TLOG(TLVL_WARNING) << "Stale Read buffer " << buffer << " at " << static_cast<void*>(shmBuf)
-		                   << " ( " << delta << " / " << shm_ptr_->buffer_timeout_us << " us ) detected! (seqid="
-		                   << shmBuf->sequence_id << ", owner=" << semaphore.id << ") Resetting... Reading-->Full";
+		auto owner = semaphore.id;
 		ShmBufferSem release(BufferSemaphoreFlags::Full, -1);
 		auto check = shmBuf->semaphore.compare_exchange_strong(semaphore, release);
 		if (check)
 		{
 			shmBuf->readPos = 0;
+			TLOG(TLVL_WARNING) << "Stale Read buffer " << buffer << " at " << static_cast<void*>(shmBuf)
+			                   << " ( " << delta << " / " << shm_ptr_->buffer_timeout_us << " us ) detected! (seqid="
+			                   << shmBuf->sequence_id << ", owner=" << owner << ") Reset Reading-->Full";
 		}
 		else
 		{
